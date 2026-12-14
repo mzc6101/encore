@@ -65,8 +65,14 @@ artwork are unavailable.
 
 ## Privacy
 
-Encore has no accounts, analytics or servers. Network requests go only to LRCLIB (lyrics), the iTunes Search
-API and public Apple Music album pages (artwork), and Deezer's public search API (artwork fallback).
+Encore has no accounts, analytics or servers. Network requests go only to:
+
+- LRCLIB, for lyrics.
+- The iTunes Search API and public Apple Music album pages, for artwork and motion artwork.
+- Deezer's public search API, as an artwork fallback.
+- Apple Music's catalog API, for the audio-format badge on songs playing in Music, using the public token from
+  music.apple.com's web player. If you add your own Apple Music token in Settings, word-by-word lyrics come from
+  there too; that token is only ever sent to Apple Music.
 
 ## Notes
 
