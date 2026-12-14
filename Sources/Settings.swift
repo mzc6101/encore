@@ -10,13 +10,22 @@ final class Settings: ObservableObject {
     @Published var showOnLockScreen: Bool { didSet { defaults.set(showOnLockScreen, forKey: "showOnLockScreen") } }
     @Published var showFullscreenHotkeyEnabled: Bool { didSet { defaults.set(showFullscreenHotkeyEnabled, forKey: "showFullscreenHotkeyEnabled") } }
     @Published var useClearGlass: Bool { didSet { defaults.set(useClearGlass, forKey: "useClearGlass") } }
-    @Published var useAnimatedArtwork: Bool { didSet { defaults.set(useAnimatedArtwork, forKey: "useAnimatedArtwork") } }
+    @Published var useAnimatedArtwork: Bool {
+        didSet { defaults.set(useAnimatedArtwork, forKey: "useAnimatedArtwork"); Engine.configure(["useAnimatedArtwork": useAnimatedArtwork]) }
+    }
     @Published var lyricsEnabled: Bool { didSet { defaults.set(lyricsEnabled, forKey: "lyricsEnabled") } }
-    @Published var storefront: String { didSet { defaults.set(storefront, forKey: "storefront") } }
+    @Published var storefront: String { didSet { defaults.set(storefront, forKey: "storefront"); Engine.configure(["storefront": storefront]) } }
     @Published var preferredBackend: String { didSet { defaults.set(preferredBackend, forKey: "preferredBackend") } }
     /// Apple Music "media-user-token" for Apple's syllable-synced lyrics. Kept in a file only this user can read,
     /// not the Keychain, so ad-hoc rebuilds don't trigger Keychain prompts. Only ever sent to amp-api.music.apple.com.
-    @Published var appleMusicToken: String { didSet { Self.saveToken(appleMusicToken) } }
+    @Published var appleMusicToken: String {
+        didSet { Self.saveToken(appleMusicToken); Engine.configure(["appleMusicToken": appleMusicToken]) }
+    }
+
+    /// The settings the Rust engine uses, in its JSON key names.
+    var engineSettings: [String: Any] {
+        ["storefront": storefront, "appleMusicToken": appleMusicToken, "useAnimatedArtwork": useAnimatedArtwork]
+    }
 
     private init() {
         let d = defaults

@@ -15,21 +15,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var store: NowPlayingStore!
     private var overlay: OverlayWindowController!
     private var lockOverlay: OverlayWindowController!
-    private var lockMonitor: LockMonitor!
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Encore keeps its own small caches; the default HTTP disk cache only piled up covers and album pages.
         URLCache.shared = URLCache(memoryCapacity: 4 << 20, diskCapacity: 0)
         removeStaleHTTPCache()
-        store = NowPlayingStore(backends: makeBackends())
-        let appleCatalog = AppleMusicLyricsClient(cacheDirectory: cacheDirectory())
-        AudioFormat.catalog = appleCatalog
-        let lyrics = LyricsStore(store: store, client: LRCLibClient(cacheDirectory: cacheDirectory()),
-                                 apple: appleCatalog)
-        let motion = MotionArtworkProvider(
-            client: AppleMusicMotionClient(), store: store)
-        store.start(); lyrics.start()
+        store = NowPlayingStore()
+        let lyrics = LyricsStore()
+        let motion = MotionArtworkProvider()
+        Engine.shared.onLockChange = { [weak self] locked in self?.lockChanged(locked) }
+        Engine.shared.start(store: store, lyrics: lyrics, motion: motion, config: engineConfig())
 
         overlay = OverlayWindowController(rootView: AnyView(
             NowPlayingView(store: store, lyrics: lyrics, motion: motion, mode: .fullscreen)))
@@ -38,23 +34,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if OverlayWindowController.debugUnlocked {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.lockOverlay.present(mode: .lockScreen, on: NSScreen.main) }
         }
-
-        lockMonitor = LockMonitor { [weak self] locked in self?.lockChanged(locked) }
-        lockMonitor.start()
         setUpStatusItem()
     }
 
-    private func makeBackends() -> [NowPlayingBackend] {
-        var backends: [NowPlayingBackend] = []
+    func applicationWillTerminate(_ notification: Notification) {
+        encore_shutdown()
+    }
+
+    /// Where the engine finds the bundled mediaremote-adapter and keeps its lyric cache, plus the user's settings.
+    private func engineConfig() -> [String: Any] {
+        var config = Settings.shared.engineSettings
+        config["cacheDirectory"] = cacheDirectory().path
         if let res = Bundle.main.resourceURL?.appendingPathComponent("mediaremote-adapter") {
-            let script = res.appendingPathComponent("mediaremote-adapter.pl")
-            let framework = res.appendingPathComponent("MediaRemoteAdapter.framework")
-            if MediaRemoteAdapterBackend.isUsable(scriptURL: script, frameworkURL: framework) {
-                backends.append(MediaRemoteAdapterBackend(scriptURL: script, frameworkURL: framework))
-            }
+            config["adapterScript"] = res.appendingPathComponent("mediaremote-adapter.pl").path
+            config["adapterFramework"] = res.appendingPathComponent("MediaRemoteAdapter.framework").path
         }
-        backends.append(BrowserBackend())
-        return backends
+        return config
     }
 
     private func removeStaleHTTPCache() {

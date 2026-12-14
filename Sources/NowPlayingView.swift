@@ -94,7 +94,7 @@ struct NowPlayingView: View {
         }
         .task(id: track?.id) {
             ui.favorite = false
-            if let track, let state = await Favorite.state(for: track) { ui.favorite = state }
+            if track != nil, let state = await store.favorite(toggle: false) { ui.favorite = state }
         }
     }
 
@@ -203,8 +203,8 @@ struct NowPlayingView: View {
                 }
                 Spacer()
                 MediaButton(symbol: ui.favorite ? "star.fill" : "star", size: 19) {
-                    guard let track else { return }
-                    Task { if let state = await Favorite.toggle(for: track) { withAnimation(.spring) { ui.favorite = state } } }
+                    guard track != nil else { return }
+                    Task { if let state = await store.favorite(toggle: true) { withAnimation(.spring) { ui.favorite = state } } }
                 }
             }
         }

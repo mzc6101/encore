@@ -1,0 +1,10 @@
+# Encore is macOS-only. Use Apple's clang explicitly, so a different `cc` earlier on PATH can't break linking.
+[target.aarch64-apple-darwin]
+linker = "/usr/bin/clang"
+
+[target.x86_64-apple-darwin]
+linker = "/usr/bin/clang"
+
+[env]
+CC = "/usr/bin/clang"
+MACOSX_DEPLOYMENT_TARGET = "26.0"

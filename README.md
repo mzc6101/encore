@@ -30,6 +30,7 @@ like regular YouTube videos, is ignored.
 
 - macOS 26 or later (Liquid Glass).
 - Xcode Command Line Tools (`xcode-select --install`). No Xcode project needed.
+- Rust via [rustup](https://rustup.rs), with the Apple Silicon target: `rustup target add aarch64-apple-darwin`.
 
 ## Build
 
@@ -39,7 +40,17 @@ cp -R Encore.app /Applications/
 ```
 
 `build.sh` fetches and compiles [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) on first
-run, then builds and ad-hoc signs `Encore.app`.
+run, builds the Rust engine and the Swift app, then ad-hoc signs `Encore.app`.
+
+## How it's built
+
+Encore is two parts linked into one binary:
+
+- **`engine/` (Rust)** does the work: reading now-playing from mediaremote-adapter and the players, choosing
+  which source to show, lyrics (LRCLIB and Apple Music), artwork and motion artwork lookups, the audio-level
+  tap, and lock detection. Run its tests with `cargo test --manifest-path engine/Cargo.toml`.
+- **`Sources/` (Swift)** is the interface: SwiftUI views, Liquid Glass, the lock-screen window (SkyLight and
+  LoginUIKit) and settings. It talks to the engine through the C functions in `engine/include/encore.h`.
 
 ## Permissions
 

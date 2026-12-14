@@ -1,0 +1,37 @@
+[package]
+name = "encore-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Encore's engine: now-playing sources, lyrics, artwork lookups, audio levels and lock detection, behind a C ABI for the Swift UI."
+license = "MIT"
+publish = false
+
+[lib]
+name = "encore"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+dispatch2 = "0.3"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSString", "NSArray", "NSDictionary", "NSData", "NSValue", "NSAppleScript", "NSAppleEventDescriptor", "NSDistributedNotificationCenter", "NSNotification", "NSOperation", "NSObject", "NSEnumerator", "NSUUID"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSRunningApplication"] }
+objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2", "objc2-foundation", "block2", "dispatch2", "objc2-core-audio-types"] }
+objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary", "CFString", "CFBase"] }
+ureq = { version = "3", default-features = false, features = ["native-tls", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+sha2 = "0.10"
+base64 = "0.22"
+quick-xml = "0.38"
+unicode-normalization = "0.1"
+imagesize = "0.14"
+png = "0.18"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
