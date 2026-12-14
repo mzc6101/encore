@@ -23,7 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         URLCache.shared = URLCache(memoryCapacity: 4 << 20, diskCapacity: 0)
         removeStaleHTTPCache()
         store = NowPlayingStore(backends: makeBackends())
-        let lyrics = LyricsStore(store: store, client: LRCLibClient(cacheDirectory: cacheDirectory()))
+        let appleCatalog = AppleMusicLyricsClient(cacheDirectory: cacheDirectory())
+        AudioFormat.catalog = appleCatalog
+        let lyrics = LyricsStore(store: store, client: LRCLibClient(cacheDirectory: cacheDirectory()),
+                                 apple: appleCatalog)
         let motion = MotionArtworkProvider(
             client: AppleMusicMotionClient(), store: store)
         store.start(); lyrics.start()

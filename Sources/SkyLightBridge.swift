@@ -74,4 +74,23 @@ enum SkyLightBridge {
         _ = unsafeBitCast(se, to: EventShapeFn.self)(s.connection(), UInt32(window.windowNumber), region)
         _ = unsafeBitCast(rr, to: ReleaseFn.self)(region)
     }
+
+    private typealias WindowShapeFn = @convention(c) (Int32, UInt32, Float, Float, UnsafeMutableRawPointer?) -> Int32
+
+    /// Makes `hole` (window-local, top-left origin) a see-through gap in the window, done by the window server,
+    /// so whatever is underneath (loginwindow's live password field) shows there.
+    @discardableResult static func setWindowShape(window: NSWindow, size: CGSize, hole: CGRect) -> Int32 {
+        guard let h = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
+              let s = symbols, let nr = dlsym(h, "CGSNewRegionWithRectList"),
+              let ws = dlsym(h, "SLSSetWindowShape"), let rr = dlsym(h, "CGSReleaseRegion") else { return -1 }
+        let rects = [CGRect(x: 0, y: 0, width: size.width, height: hole.minY),
+                     CGRect(x: 0, y: hole.maxY, width: size.width, height: size.height - hole.maxY),
+                     CGRect(x: 0, y: hole.minY, width: hole.minX, height: hole.height),
+                     CGRect(x: hole.maxX, y: hole.minY, width: size.width - hole.maxX, height: hole.height)]
+        var region: UnsafeMutableRawPointer?
+        guard unsafeBitCast(nr, to: RegionFn.self)(rects, Int32(rects.count), &region) == 0 else { return -2 }
+        let err = unsafeBitCast(ws, to: WindowShapeFn.self)(s.connection(), UInt32(window.windowNumber), 0, 0, region)
+        _ = unsafeBitCast(rr, to: ReleaseFn.self)(region)
+        return err
+    }
 }

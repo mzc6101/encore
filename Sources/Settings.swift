@@ -14,6 +14,9 @@ final class Settings: ObservableObject {
     @Published var lyricsEnabled: Bool { didSet { defaults.set(lyricsEnabled, forKey: "lyricsEnabled") } }
     @Published var storefront: String { didSet { defaults.set(storefront, forKey: "storefront") } }
     @Published var preferredBackend: String { didSet { defaults.set(preferredBackend, forKey: "preferredBackend") } }
+    /// Apple Music "media-user-token" for Apple's syllable-synced lyrics. Kept in a file only this user can read,
+    /// not the Keychain, so ad-hoc rebuilds don't trigger Keychain prompts. Only ever sent to amp-api.music.apple.com.
+    @Published var appleMusicToken: String { didSet { Self.saveToken(appleMusicToken) } }
 
     private init() {
         let d = defaults
@@ -25,6 +28,20 @@ final class Settings: ObservableObject {
         lyricsEnabled = bool("lyricsEnabled", true)
         storefront = d.string(forKey: "storefront") ?? "us"
         preferredBackend = d.string(forKey: "preferredBackend") ?? "auto"
+        appleMusicToken = (try? String(contentsOf: Self.tokenURL, encoding: .utf8)) ?? ""
+    }
+
+    private static var tokenURL: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent("Encore/apple-music-token")
+    }
+
+    private static func saveToken(_ token: String) {
+        let fm = FileManager.default, url = tokenURL
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { try? fm.removeItem(at: url); return }
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        fm.createFile(atPath: url.path, contents: Data(trimmed.utf8), attributes: [.posixPermissions: 0o600])
     }
 }
 
@@ -42,6 +59,14 @@ struct SettingsView: View {
             Section("Animated artwork") {
                 Toggle("Use animated artwork", isOn: $settings.useAnimatedArtwork)
                 TextField("Storefront", text: $settings.storefront)
+            }
+            Section {
+                SecureField("Apple Music token", text: $settings.appleMusicToken)
+            } header: {
+                Text("Syllable-synced lyrics")
+            } footer: {
+                Text("Optional. Uses Apple Music's own word-by-word lyrics (needs a subscription). Sign in at music.apple.com, then copy the media-user-token cookie here. Without it, lyrics come from LRCLIB.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Playback source") {
                 Picker("Backend", selection: $settings.preferredBackend) {

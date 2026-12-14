@@ -123,6 +123,9 @@ private final class BandAnalyzer: @unchecked Sendable {
     private var imag = [Float](repeating: 0, count: BandAnalyzer.n / 2)
     private var power = [Float](repeating: 0, count: BandAnalyzer.n / 2)
     private var smoothed = [Float](repeating: 0, count: BandAnalyzer.bandCount)
+    /// Per-band auto-gain: the recent loudest level, jumping up at once and easing down ~1 dB/s, so loud masters
+    /// don't pin every bar at the top and quiet songs still move.
+    private var ceiling = [Float](repeating: -30, count: BandAnalyzer.bandCount)
     private var lastPublish: UInt64 = 0
     // 10 updates a second: each update redraws the glass card (~4% CPU at 10 Hz vs ~6% at 15 Hz).
     private let minInterval: UInt64 = 100_000_000
@@ -188,7 +191,10 @@ private final class BandAnalyzer: @unchecked Sendable {
             var peak: Float = 0
             for k in lo...hi { peak = max(peak, power[k]) }
             let db = 10 * log10f(peak * norm + 1e-12) + tilt[i]
-            let target = min(1, max(0, (db + 75) / 50))
+            ceiling[i] = max(db, max(ceiling[i] - 0.05, -45))
+            let range: Float = 22  // dB shown below the ceiling
+            let linear = min(1, max(0, (db - (ceiling[i] - range)) / range))
+            let target = powf(linear, 1.25)  // slight expansion, so peaks stand out
             let delta = target - smoothed[i]
             smoothed[i] += delta * (delta > 0 ? 0.7 : 0.18)
         }

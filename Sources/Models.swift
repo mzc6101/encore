@@ -28,6 +28,15 @@ struct LyricLine: Equatable, Identifiable {
     var id: Int
     var time: TimeInterval
     var text: String
+    /// Syllable timing (Apple Music, or enhanced LRC word tags); empty for line-synced lyrics.
+    var words: [LyricWord] = []
+}
+
+/// One sung piece of a line. `text` carries its own trailing space when a word ends there.
+struct LyricWord: Equatable {
+    var start: TimeInterval
+    var end: TimeInterval
+    var text: String
 }
 
 enum LyricsResult: Equatable {

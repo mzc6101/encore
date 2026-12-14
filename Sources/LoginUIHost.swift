@@ -16,6 +16,18 @@ enum LoginUIHost {
 
     static var isAvailable: Bool { loaded }
 
+    /// Where the password field sits, in the container's (bottom-left origin) coordinates.
+    /// Our copy of the field can't receive typing (input goes to loginwindow), so the overlay leaves a gap here and
+    /// loginwindow's real field, with its dots, shows through.
+    static var debugSubviewSizes: String {
+        container?.subviews.map { "\(type(of: $0)) \(Int($0.frame.width))x\(Int($0.frame.height)) hidden=\($0.isHidden)" }.joined(separator: ", ") ?? "no container"
+    }
+
+    static var passwordFieldFrame: NSRect? {
+        guard let root = container else { return nil }
+        return root.subviews.first { $0.frame.size == CGSize(width: 228, height: 28) }.map { $0.convert($0.bounds, to: root) }
+    }
+
     /// Builds a fresh login UI and returns its screen-sized container view, or nil if LoginUIKit is unusable.
     static func makeView(frame: NSRect) -> NSView? {
         tearDown()

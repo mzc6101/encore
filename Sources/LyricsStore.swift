@@ -9,14 +9,16 @@ final class LyricsStore: ObservableObject {
 
     private let store: NowPlayingStore
     private let client: LRCLibClient
+    private let apple: AppleMusicLyricsClient
     private var cancellable: AnyCancellable?
     private var fetchTask: Task<Void, Never>?
     private var timer: Timer?
     private var currentTrackID: String?
 
-    init(store: NowPlayingStore, client: LRCLibClient) {
+    init(store: NowPlayingStore, client: LRCLibClient, apple: AppleMusicLyricsClient) {
         self.store = store
         self.client = client
+        self.apple = apple
     }
 
     func start() {
@@ -51,8 +53,13 @@ final class LyricsStore: ObservableObject {
         query.title = NowPlayingStore.cleanedTitle(track.title)
         query.artist = NowPlayingStore.cleanedArtist(track.artist)
         let id = track.id
-        fetchTask = Task { [weak self, client] in
-            let fetched = Demo.isOn ? Demo.lyrics : await client.lyrics(for: query)
+        let token = Settings.shared.appleMusicToken, storefront = Settings.shared.storefront
+        fetchTask = Task { [weak self, client, apple] in
+            // Apple Music's syllable-timed lyrics when a token is set and Apple has them; LRCLIB otherwise.
+            var fetched: LyricsResult
+            if Demo.isOn { fetched = Demo.lyrics }
+            else if let am = await apple.lyrics(for: query, storefront: storefront, userToken: token) { fetched = am }
+            else { fetched = await client.lyrics(for: query) }
             guard !Task.isCancelled, let self, self.currentTrackID == id else { return }
             self.result = fetched
             self.tick()

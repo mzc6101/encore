@@ -3,11 +3,16 @@ import SwiftUI
 struct LyricsView: View {
     let result: LyricsResult
     let activeIndex: Int?
+    let position: () -> TimeInterval
+    let isPlaying: Bool
     let onSeek: ((TimeInterval) -> Void)?
 
-    init(result: LyricsResult, activeIndex: Int?, onSeek: ((TimeInterval) -> Void)?) {
+    init(result: LyricsResult, activeIndex: Int?, position: @escaping () -> TimeInterval, isPlaying: Bool,
+         onSeek: ((TimeInterval) -> Void)?) {
         self.result = result
         self.activeIndex = activeIndex
+        self.position = position
+        self.isPlaying = isPlaying
         self.onSeek = onSeek
     }
 
@@ -55,7 +60,7 @@ struct LyricsView: View {
             }
             .onChange(of: activeIndex) { _, new in
                 guard let new, lines.indices.contains(new) else { return }
-                withAnimation(.spring(response: 0.7, dampingFraction: 0.85)) {
+                withAnimation(.spring(response: 0.85, dampingFraction: 0.68)) {
                     proxy.scrollTo(lines[new].id, anchor: .center)
                 }
             }
@@ -66,7 +71,7 @@ struct LyricsView: View {
         // Focused: the current line is large and bright; neighbours shrink, fade and soften with distance.
         let distance = activeIndex.map { abs($0 - line.id) } ?? 2
         let active = distance == 0
-        return Text(line.text.isEmpty ? "♪" : line.text)
+        return lineText(line, active: active)
             .font(.system(size: 38, weight: .bold))
             .foregroundStyle(.white)
             .padding(.vertical, 6).padding(.trailing, 12)  // room for the blur so glyph edges aren't cut off
@@ -77,7 +82,27 @@ struct LyricsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { onSeek?(line.time) }
-            .animation(.spring(response: 0.5, dampingFraction: 0.85), value: active)
+            .animation(.spring(response: 0.75, dampingFraction: 0.62).delay(Double(min(distance, 6)) * 0.035), value: activeIndex)
+    }
+
+    /// The current line of syllable-timed lyrics lights up piece by piece; only that one row redraws (30 fps, paused with the music).
+    @ViewBuilder private func lineText(_ line: LyricLine, active: Bool) -> some View {
+        if active, !line.words.isEmpty {
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { _ in
+                Self.karaoke(line.words, at: position())
+            }
+        } else {
+            Text(line.text.isEmpty ? "♪" : line.text)
+        }
+    }
+
+    private static func karaoke(_ words: [LyricWord], at t: TimeInterval) -> Text {
+        words.reduce(Text("")) { text, w in
+            let span = w.end - w.start
+            let p = span > 0 ? min(max((t - w.start) / span, 0), 1) : (t >= w.start ? 1 : 0)
+            let piece = Text(w.text).foregroundStyle(.white.opacity(0.4 + 0.6 * p))
+            return Text("\(text)\(piece)")
+        }
     }
 
     private var fade: some View {

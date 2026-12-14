@@ -52,7 +52,8 @@ struct NowPlayingView: View {
                 if lyricsOn {
                     HStack(spacing: 56) {
                         playerColumn(height: height)
-                        LyricsView(result: lyrics.result, activeIndex: lyrics.activeIndex) { store.send(.seek($0)) }
+                        LyricsView(result: lyrics.result, activeIndex: lyrics.activeIndex,
+                                   position: { [store] in store.position }, isPlaying: store.snapshot.isPlaying) { store.send(.seek($0)) }
                             .frame(maxWidth: 640)
                             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                                     removal: .opacity.combined(with: .scale(scale: 0.95))))
@@ -112,9 +113,8 @@ struct NowPlayingView: View {
             if fullBleed {
                 MotionArtworkView(url: motion.url, fallback: store.artwork, isPlaying: store.snapshot.isPlaying)
             } else if let image = store.backdropImage {
-                Image(nsImage: image).resizable().scaledToFill()
-                    .blur(radius: 34).saturation(1.6).scaleEffect(1.2)
-                Color.black.opacity(0.3)
+                DriftingBackdrop(image: image, isPlaying: store.snapshot.isPlaying)
+                Color.black.opacity(0.06)
             }
             // Just enough shade at the top to keep the system clock legible on bright covers.
             LinearGradient(colors: [.black.opacity(0.25), .clear], startPoint: .top, endPoint: .center)

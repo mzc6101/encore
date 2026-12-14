@@ -84,6 +84,16 @@ final class OverlayWindowController {
             SkyLightBridge.show(space: space)
             // Only the player band takes clicks; the clock and login controls belong to loginwindow.
             SkyLightBridge.setEventShape(window: w, rects: [CGRect(x: 0, y: f.height * 0.255, width: f.width, height: f.height * 0.49)])
+            // Show loginwindow's live password field (with what's typed) through a gap; re-checked as LoginUIKit lays out.
+            for delay in [0.3, 1.0, 2.0, 3.5] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak w] in
+                    guard let w, self?.window === w else { return }
+                    guard let field = LoginUIHost.passwordFieldFrame else { Diag.log("hole +\(delay)s: no password field; \(LoginUIHost.debugSubviewSizes)"); return }
+                    let hole = CGRect(x: field.minX, y: f.height - field.maxY, width: field.width, height: field.height).insetBy(dx: -2, dy: -2)
+                    let err = SkyLightBridge.setWindowShape(window: w, size: f.size, hole: hole)
+                    Diag.log("hole +\(delay)s: field \(field) -> \(hole), SLSSetWindowShape = \(err)")
+                }
+            }
         }
     }
 
